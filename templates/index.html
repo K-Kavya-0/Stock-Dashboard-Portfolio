@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stock Market Dashboard</title>
+  <link
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
+    rel="stylesheet"
+  />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.16.1/plotly.min.js"></script>
+  <style>
+    :root {
+      --primary-color: #3498db;
+      --secondary-color: #2ecc71;
+      --danger-color: #e74c3c;
+      --warning-color: #f39c12;
+      --dark-color: #2c3e50;
+      --light-color: #ecf0f1;
+    }
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    
+    body {
+      background-color: #f5f7fa;
+      color: #333;
+    }
+    
+    .navbar {
+      background: linear-gradient(135deg, var(--primary-color), var(--dark-color));
+      color: white;
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    }
+    
+    .navbar h1 {
+      font-size: 1.5rem;
+      display: flex;
+      align-items: center;
+    }
+    
+    .navbar h1 i {
+      margin-right: 0.5rem;
+      color: var(--warning-color);
+    }
+    
+    .nav-links {
+      display: flex;
+      list-style: none;
+    }
+    
+    .nav-links li {
+      margin-left: 1.5rem;
+    }
+    
+    .nav-links a {
+      color: white;
+      text-decoration: none;
+      padding: 0.5rem;
+      border-radius: 4px;
+      transition: all 0.3s ease;
+    }
+    
+    .nav-links a:hover {
+      background-color: rgba(255, 255, 255, 0.2);
+    }
+    
+    .container {
+      max-width: 1200px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+    
+    .hero {
+      background: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)),
+        url('https://api.placeholder.com/400/320') no-repeat center center/cover;
+      height: 50vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      color: white;
+      border-radius: 10px;
+      margin-bottom: 2rem;
+      padding: 0 2rem;
+    }
+    
+    .hero h2 {
+      font-size: 2.5rem;
+      margin-bottom: 1rem;
+      text-shadow: 2px 2px 5px rgba(0, 0, 0, 0.5);
+    }
+    
+    .hero p {
+      font-size: 1.2rem;
+      max-width: 700px;
+      margin-bottom: 2rem;
+    }
+    
+    .search-container {
+      background-color: white;
+      padding: 2rem;
+      border-radius: 10px;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+      margin-bottom: 2rem;
+    }
+    
+    .search-form {
+      display: flex;
+      gap: 1rem;
+    }
+    
+    .search-form input {
+      flex: 1;
+      padding: 0.75rem;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 1rem;
+    }
+    
+    .btn {
+      padding: 0.75rem 1.5rem;
+      border: none;
+      border-radius: 4px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    
+    .btn-primary {
+      background-color: var(--primary-color);
+      color: white;
+    }
+    
+    .btn-primary:hover {
+      background-color: #2980b9;
+    }
+    
+    .btn-success {
+      background-color: var(--secondary-color);
+      color: white;
+    }
+    
+    .btn-success:hover {
+      background-color: #27ae60;
+    }
+    
+    .btn-danger {
+      background-color: var(--danger-color);
+      color: white;
+    }
+    
+    .btn-danger:hover {
+      background-color: #c0392b;
+    }
+    
+    .card {
+      background-color: white;
+      border-radius: 10px;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+      margin-bottom: 2rem;
+      overflow: hidden;
+    }
+    
+    .card-header {
+      background-color: var(--primary-color);
+      color: white;
+      padding: 1rem;
+      font-size: 1.2rem;
+      font-weight: bold;
+    }
+    
+    .card-body {
+      padding: 1rem;
+    }
+    
+    .stock-info {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    
+    .info-item {
+      background-color: #f8f9fa;
+      padding: 1rem;
+      border-radius: 5px;
+      border-left: 5px solid var(--primary-color);
+    }
+    
+    .info-item h3 {
+      font-size: 0.9rem;
+      color: #777;
+      margin-bottom: 0.5rem;
+    }
+    
+    .info-item p {
+      font-size: 1.2rem;
+      font-weight: bold;
+    }
+    
+    .recommendation {
+      padding: 0.5rem 1rem;
+      border-radius: 5px;
+      display: inline-block;
+      font-weight: bold;
+      margin-top: 1rem;
+    }
+    
+    .recommendation.buy {
+      background-color: var(--secondary-color);
+      color: white;
+    }
+    
+    .recommendation.sell {
+      background-color: var(--danger-color);
+      color: white;
+    }
+    
+    .recommendation.hold {
+      background-color: var(--warning-color);
+      color: white;
+    }
+    
+    .news-list {
+      margin-top: 1rem;
+    }
+    
+    .news-item {
+      border-bottom: 1px solid #eee;
+      padding: 1rem 0;
+    }
+    
+    .news-item:last-child {
+      border-bottom: none;
+    }
+    
+    .sentiment {
+      display: inline-block;
+      padding: 0.25rem 0.5rem;
+      border-radius: 3px;
+      font-size: 0.8rem;
+      margin-left: 0.5rem;
+    }
+    
+    .sentiment.positive {
+      background-color: var(--secondary-color);
+      color: white;
+    }
+    
+    .sentiment.negative {
+      background-color: var(--danger-color);
+      color: white;
+    }
+    
+    .sentiment.neutral {
+      background-color: #6c757d;
+      color: white;
+    }
+    
+    .portfolio-list {
+      list-style: none;
+    }
+    
+    .portfolio-item {
+      background-color: #f8f9fa;
+      margin-bottom: 1rem;
+      padding: 1rem;
+      border-radius: 5px;
+      border-left: 5px solid var(--primary-color);
+    }
+    
+    .portfolio-actions {
+      margin-top: 1rem;
+      display: flex;
+      gap: 0.5rem;
+    }
+    
+    .chart-container {
+      width: 100%;
+      height: 400px;
+    }
+    
+    .section {
+      display: none;
+    }
+    
+    .section.active {
+      display: block;
+    }
+    
+    .features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 2rem;
+      margin: 2rem 0;
+    }
+    
+    .feature-card {
+      background-color: white;
+      border-radius: 10px;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+      padding: 1.5rem;
+      text-align: center;
+      transition: transform 0.3s ease;
+    }
+    
+    .feature-card:hover {
+      transform: translateY(-5px);
+    }
+    
+    .feature-icon {
+      font-size: 2.5rem;
+      color: var(--primary-color);
+      margin-bottom: 1rem;
+    }
+    
+    .feature-card h3 {
+      font-size: 1.5rem;
+      margin-bottom: 1rem;
+    }
+    
+    .feature-card p {
+      color: #777;
+      line-height: 1.6;
+    }
+    
+    footer {
+      background-color: var(--dark-color);
+      color: white;
+      text-align: center;
+      padding: 2rem 0;
+      margin-top: 2rem;
+    }
+    
+    @media (max-width: 768px) {
+      .search-form {
+        flex-direction: column;
+      }
+      
+      .portfolio-actions {
+        flex-direction: column;
+      }
+      
+      .navbar {
+        flex-direction: column;
+        padding: 1rem;
+      }
+      
+      .nav-links {
+        margin-top: 1rem;
+      }
+      
+      .nav-links li {
+        margin: 0 0.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <h1><i class="fas fa-chart-line"></i> Stock Market Dashboard</h1>
+    <ul class="nav-links">
+      <li><a href="#" onclick="showSection('home')">Home</a></li>
+      <li><a href="#" onclick="showSection('search')">Search Stocks</a></li>
+      <li><a href="#" onclick="showSection('portfolio')">Portfolio</a></li>
+    </ul>
+  </nav>
+
+  <div class="container">
+    <!-- Home Section -->
+    <section id="home" class="section active">
+      <div class="hero">
+        <h2>Track. Analyze. Invest.</h2>
+        <p>
+          Get real-time stock data, news sentiment analysis, and personalized
+          recommendations to make informed investment decisions.
+        </p>
+        <button class="btn btn-primary" onclick="showSection('search')">
+          Get Started
+        </button>
+      </div>
+
+      <div class="features">
+        <div class="feature-card">
+          <div class="feature-icon">
+            <i class="fas fa-search-dollar"></i>
+          </div>
+          <h3>Real-time Data</h3>
+          <p>
+            Access up-to-date stock prices and market information to stay ahead
+            of market movements.
+          </p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">
+            <i class="fas fa-newspaper"></i>
+          </div>
+          <h3>News Analysis</h3>
+          <p>
+            Get the latest news with sentiment analysis to understand market
+            sentiment for your stocks.
+          </p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">
+            <i class="fas fa-chart-bar"></i>
+          </div>
+          <h3>Interactive Charts</h3>
+          <p>
+            Visualize stock performance with interactive charts to identify
+            trends and patterns.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Search Section -->
+    <section id="search" class="section">
+      <div class="search-container">
+        <form class="search-form" id="stock-form">
+          <input
+            type="text"
+            id="stock-symbol"
+            placeholder="Enter stock symbol (e.g., AAPL, MSFT)"
+            required
+          />
+          <button type="submit" class="btn btn-primary">Search</button>
+        </form>
+      </div>
+
+      <div id="stock-result" style="display: none;">
+        <div class="card">
+          <div class="card-header">
+            <span id="stock-title"></span>
+          </div>
+          <div class="card-body">
+            <div class="stock-info">
+              <div class="info-item">
+                <h3>Current Price</h3>
+                <p id="stock-price"></p>
+              </div>
+              <div class="info-item">
+                <h3>Currency</h3>
+                <p id="stock-currency"></p>
+              </div>
+              <div class="info-item">
+                <h3>Last Updated</h3>
+                <p id="stock-timestamp"></p>
+              </div>
+            </div>
+
+            <div>
+              <h3>Recommendation</h3>
+              <div id="stock-recommendation" class="recommendation"></div>
+            </div>
+
+            <div class="portfolio-actions">
+              <button class="btn btn-success" id="add-to-portfolio-btn">
+                Add to Portfolio
+              </button>
+              <div id="shares-input" style="display: none;">
+                <input
+                  type="number"
+                  id="shares-amount"
+                  placeholder="Number of shares"
+                  min="1"
+                  value="1"
+                />
+                <button class="btn btn-primary" id="confirm-add">
+                  Confirm
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">Price Chart</div>
+          <div class="card-body">
+            <div class="chart-container" id="stock-chart"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">Latest News & Sentiment</div>
+          <div class="card-body">
+            <div id="news-list" class="news-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Portfolio Section -->
+    <section id="portfolio" class="section">
+      <div class="card">
+        <div class="card-header">Your Portfolio</div>
+        <div class="card-body">
+          <div id="portfolio-container">
+            <p id="portfolio-empty">
+              Your portfolio is empty. Search for stocks to add them to your portfolio.
+            </p>
+            <ul id="portfolio-list" class="portfolio-list"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <p>&copy; 2025 Stock Market Dashboard. All rights reserved.</p>
+  </footer>
+
+  <script>
+    // Navigation: Show selected section
+    function showSection(sectionId) {
+      document.querySelectorAll('.section').forEach(section => {
+        section.classList.remove('active');
+      });
+      document.getElementById(sectionId).classList.add('active');
+    }
+
+    // API URL – adjust if needed
+    const API_URL = 'http://localhost:8000';
+
+    // Handle stock form submission
+    document.getElementById('stock-form').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const symbol = document.getElementById('stock-symbol').value.toUpperCase();
+      if (!symbol) return;
+
+      try {
+        // Show loading state
+        document.getElementById('stock-result').style.display = 'block';
+        document.getElementById('stock-title').textContent = `Loading data for ${symbol}...`;
+
+        // Fetch stock data
+        const response = await fetch(`${API_URL}/stock/${symbol}`);
+        if (!response.ok) {
+          throw new Error('Failed to fetch stock data');
+        }
+        const data = await response.json();
+        displayStockData(data);
+
+        // Fetch stock chart data
+        const chartResponse = await fetch(`${API_URL}/stock-chart/${symbol}`, { method: 'GET' });
+        if (!chartResponse.ok) {
+          throw new Error('Failed to fetch stock chart');
+        }
+        const chartData = await chartResponse.json();
+        displayStockChart(chartData);
+
+      } catch (error) {
+        console.error('Error:', error);
+        document.getElementById('stock-title').textContent = 'Error fetching data';
+      }
+    });
+
+    // Update stock data display
+    function displayStockData(data) {
+      document.getElementById('stock-title').textContent = data.symbol;
+      document.getElementById('stock-price').textContent = `${data.price.toFixed(2)}`;
+      document.getElementById('stock-currency').textContent = data.currency;
+      document.getElementById('stock-timestamp').textContent = data.timestamp;
+
+      const recElem = document.getElementById('stock-recommendation');
+      recElem.textContent = data.recommendation;
+      recElem.className = 'recommendation';
+      if (data.recommendation === 'BUY') {
+        recElem.classList.add('buy');
+      } else if (data.recommendation === 'SELL') {
+        recElem.classList.add('sell');
+      } else {
+        recElem.classList.add('hold');
+      }
+
+      // Update news section
+      const newsList = document.getElementById('news-list');
+      newsList.innerHTML = '';
+      if (data.news_sentiments && data.news_sentiments.length > 0) {
+        data.news_sentiments.forEach(news => {
+          const newsItem = document.createElement('div');
+          newsItem.className = 'news-item';
+          const sentimentClass = news.sentiment.toLowerCase();
+          newsItem.innerHTML = `
+            <p>${news.headline}
+              <span class="sentiment ${sentimentClass}">${news.sentiment}</span>
+            </p>
+          `;
+          newsList.appendChild(newsItem);
+        });
+      } else {
+        newsList.innerHTML = '<p>No news available</p>';
+      }
+
+      // Show "Add to Portfolio" button and reset share input
+      document.getElementById('add-to-portfolio-btn').style.display = 'block';
+      document.getElementById('shares-input').style.display = 'none';
+      document.getElementById('add-to-portfolio-btn').dataset.symbol = data.symbol;
+    }
+
+    // Display stock chart using Plotly
+    function displayStockChart(chartData) {
+      Plotly.newPlot('stock-chart', chartData.data, chartData.layout);
+    }
+
+    // Handle "Add to Portfolio" button click
+    document.getElementById('add-to-portfolio-btn').addEventListener('click', function() {
+      document.getElementById('add-to-portfolio-btn').style.display = 'none';
+      document.getElementById('shares-input').style.display = 'flex';
+    });
+
+    // Handle "Confirm" button for portfolio addition
+    document.getElementById('confirm-add').addEventListener('click', async function() {
+      const symbol = document.getElementById('add-to-portfolio-btn').dataset.symbol;
+      const shares = parseInt(document.getElementById('shares-amount').value);
+      if (!symbol || isNaN(shares) || shares < 1) {
+        alert('Please enter a valid number of shares');
+        return;
+      }
+
+      try {
+        // Send a POST request with JSON payload
+        const response = await fetch(`${API_URL}/portfolio/add`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({"symbol": symbol, "shares": shares})
+        });
+        if (!response.ok) {
+          throw new Error('Failed to add to portfolio');
+        }
+        const data = await response.json();
+        alert(`Added ${shares} shares of ${symbol} to your portfolio`);
+
+        // Reset the form
+        document.getElementById('add-to-portfolio-btn').style.display = 'block';
+        document.getElementById('shares-input').style.display = 'none';
+        document.getElementById('shares-amount').value = 1;
+
+        // Update portfolio view if visible
+        if (document.getElementById('portfolio').classList.contains('active')) {
+          fetchPortfolio();
+        }
+      } catch (error) {
+        console.error('Error:', error);
+        alert('Failed to add stock to portfolio');
+      }
+    });
+
+    // Fetch portfolio data from the backend
+    async function fetchPortfolio() {
+      try {
+        const response = await fetch(`${API_URL}/portfolio-data`, { method: 'GET' });
+        if (!response.ok) {
+          throw new Error('Failed to fetch portfolio');
+        }
+        const data = await response.json();
+        displayPortfolio(data.portfolio);
+      } catch (error) {
+        console.error('Error:', error);
+        document.getElementById('portfolio-container').innerHTML =
+          '<p>Failed to load portfolio. Please try again later.</p>';
+      }
+    }
+
+    // Display portfolio data
+    function displayPortfolio(portfolio) {
+      const portfolioList = document.getElementById('portfolio-list');
+      const portfolioEmpty = document.getElementById('portfolio-empty');
+
+      if (Object.keys(portfolio).length === 0) {
+        portfolioList.innerHTML = '';
+        portfolioEmpty.style.display = 'block';
+        return;
+      }
+
+      portfolioEmpty.style.display = 'none';
+      portfolioList.innerHTML = '';
+      for (const symbol in portfolio) {
+        const positions = portfolio[symbol];
+        positions.forEach((position, index) => {
+          const listItem = document.createElement('li');
+          listItem.className = 'portfolio-item';
+          const totalValue = position.shares * position.price;
+          listItem.innerHTML = `
+            <h3>${symbol} - Position ${index + 1}</h3>
+            <div class="stock-info">
+              <div class="info-item">
+                <h3>Shares</h3>
+                <p>${position.shares}</p>
+              </div>
+              <div class="info-item">
+                <h3>Buy Price</h3>
+                <p>${position.price.toFixed(2)}</p>
+              </div>
+              <div class="info-item">
+                <h3>Total Value</h3>
+                <p>${totalValue.toFixed(2)}</p>
+              </div>
+              <div class="info-item">
+                <h3>Buy Date</h3>
+                <p>${position.timestamp}</p>
+              </div>
+            </div>
+            <div class="recommendation ${position.recommendation.toLowerCase()}">${position.recommendation}</div>
+          `;
+          portfolioList.appendChild(listItem);
+        });
+      }
+    }
+
+    // Load portfolio when the portfolio section is shown
+    document.querySelector('.nav-links li:nth-child(3) a').addEventListener('click', fetchPortfolio);
+  </script>
+</body>
+</html>
