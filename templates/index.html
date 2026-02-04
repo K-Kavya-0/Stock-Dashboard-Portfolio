@@ -1,725 +1,1390 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Stock Market Dashboard</title>
-  <link
-    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
-    rel="stylesheet"
-  />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.16.1/plotly.min.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FinWiz - Intelligent Investing</title>
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.24.1/plotly.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <style>
     :root {
-      --primary-color: #3498db;
-      --secondary-color: #2ecc71;
-      --danger-color: #e74c3c;
-      --warning-color: #f39c12;
-      --dark-color: #2c3e50;
-      --light-color: #ecf0f1;
+      /* Fintech Palette: Clean, Trustworthy, Modern */
+      --primary: #2563eb;
+      /* Royal Blue */
+      --primary-light: #eff6ff;
+      --success: #10b981;
+      /* Emerald */
+      --success-bg: #d1fae5;
+      --danger: #ef4444;
+      /* Red */
+      --danger-bg: #fee2e2;
+      --warning: #f59e0b;
+      /* Amber */
+      --bg-body: #f8fafc;
+      /* Slate 50 */
+      --bg-card: #ffffff;
+      --text-main: #0f172a;
+      /* Slate 900 */
+      --text-muted: #64748b;
+      /* Slate 500 */
+      --border: #e2e8f0;
+      --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+      --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+      --glass-border: 1px solid rgba(255, 255, 255, 0.7);
     }
-    
+
     * {
       margin: 0;
       padding: 0;
       box-sizing: border-box;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      font-family: 'Inter', system-ui, sans-serif;
     }
-    
+
     body {
-      background-color: #f5f7fa;
-      color: #333;
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
     }
-    
-    .navbar {
-      background: linear-gradient(135deg, var(--primary-color), var(--dark-color));
-      color: white;
-      padding: 1rem 2rem;
+
+    /* --- LOGIN VIEW --- */
+    #login-view {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .auth-card {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      padding: 2.5rem;
+      border-radius: 20px;
+      box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1);
+      width: 400px;
+      text-align: center;
+      border: 1px solid rgba(255, 255, 255, 0.5);
+    }
+
+    .auth-input {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 1rem;
+    }
+
+    /* --- APP SHELL (Hidden until logged in) --- */
+    #app-shell {
+      display: none;
+      width: 100%;
+      height: 100%;
+      display: flex;
+    }
+
+    /* --- Sidebar --- */
+    .sidebar {
+      width: 260px;
+      background: var(--bg-card);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 1.5rem;
+      z-index: 10;
+    }
+
+    .brand {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 2.5rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      letter-spacing: -0.5px;
+    }
+
+    .nav-item {
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all 0.2s;
+    }
+
+    .nav-item:hover {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    .nav-item.active {
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .nav-item i {
+      width: 20px;
+      text-align: center;
+    }
+
+    /* --- Main Content --- */
+    .main-content {
+      flex: 1;
+      padding: 2rem;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    .top-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-    }
-    
-    .navbar h1 {
-      font-size: 1.5rem;
-      display: flex;
-      align-items: center;
-    }
-    
-    .navbar h1 i {
-      margin-right: 0.5rem;
-      color: var(--warning-color);
-    }
-    
-    .nav-links {
-      display: flex;
-      list-style: none;
-    }
-    
-    .nav-links li {
-      margin-left: 1.5rem;
-    }
-    
-    .nav-links a {
-      color: white;
-      text-decoration: none;
-      padding: 0.5rem;
-      border-radius: 4px;
-      transition: all 0.3s ease;
-    }
-    
-    .nav-links a:hover {
-      background-color: rgba(255, 255, 255, 0.2);
-    }
-    
-    .container {
-      max-width: 1200px;
-      margin: 2rem auto;
-      padding: 0 1rem;
-    }
-    
-    .hero {
-      background: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)),
-        url('https://api.placeholder.com/400/320') no-repeat center center/cover;
-      height: 50vh;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      text-align: center;
-      color: white;
-      border-radius: 10px;
-      margin-bottom: 2rem;
-      padding: 0 2rem;
-    }
-    
-    .hero h2 {
-      font-size: 2.5rem;
-      margin-bottom: 1rem;
-      text-shadow: 2px 2px 5px rgba(0, 0, 0, 0.5);
-    }
-    
-    .hero p {
-      font-size: 1.2rem;
-      max-width: 700px;
       margin-bottom: 2rem;
     }
-    
-    .search-container {
-      background-color: white;
-      padding: 2rem;
-      border-radius: 10px;
-      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
-      margin-bottom: 2rem;
+
+    .page-title h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-bottom: 4px;
     }
-    
-    .search-form {
-      display: flex;
-      gap: 1rem;
-    }
-    
-    .search-form input {
-      flex: 1;
-      padding: 0.75rem;
-      border: 1px solid #ddd;
-      border-radius: 4px;
-      font-size: 1rem;
-    }
-    
-    .btn {
-      padding: 0.75rem 1.5rem;
-      border: none;
-      border-radius: 4px;
-      font-size: 1rem;
-      cursor: pointer;
-      transition: all 0.3s ease;
-    }
-    
-    .btn-primary {
-      background-color: var(--primary-color);
-      color: white;
-    }
-    
-    .btn-primary:hover {
-      background-color: #2980b9;
-    }
-    
-    .btn-success {
-      background-color: var(--secondary-color);
-      color: white;
-    }
-    
-    .btn-success:hover {
-      background-color: #27ae60;
-    }
-    
-    .btn-danger {
-      background-color: var(--danger-color);
-      color: white;
-    }
-    
-    .btn-danger:hover {
-      background-color: #c0392b;
-    }
-    
-    .card {
-      background-color: white;
-      border-radius: 10px;
-      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
-      margin-bottom: 2rem;
-      overflow: hidden;
-    }
-    
-    .card-header {
-      background-color: var(--primary-color);
-      color: white;
-      padding: 1rem;
-      font-size: 1.2rem;
-      font-weight: bold;
-    }
-    
-    .card-body {
-      padding: 1rem;
-    }
-    
-    .stock-info {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-      gap: 1rem;
-      margin-bottom: 1rem;
-    }
-    
-    .info-item {
-      background-color: #f8f9fa;
-      padding: 1rem;
-      border-radius: 5px;
-      border-left: 5px solid var(--primary-color);
-    }
-    
-    .info-item h3 {
+
+    .page-title p {
+      color: var(--text-muted);
       font-size: 0.9rem;
-      color: #777;
-      margin-bottom: 0.5rem;
     }
-    
-    .info-item p {
-      font-size: 1.2rem;
-      font-weight: bold;
+
+    /* --- Search Comp (Groww-like) --- */
+    .search-root {
+      position: relative;
+      width: 400px;
     }
-    
-    .recommendation {
-      padding: 0.5rem 1rem;
-      border-radius: 5px;
-      display: inline-block;
-      font-weight: bold;
-      margin-top: 1rem;
-    }
-    
-    .recommendation.buy {
-      background-color: var(--secondary-color);
-      color: white;
-    }
-    
-    .recommendation.sell {
-      background-color: var(--danger-color);
-      color: white;
-    }
-    
-    .recommendation.hold {
-      background-color: var(--warning-color);
-      color: white;
-    }
-    
-    .news-list {
-      margin-top: 1rem;
-    }
-    
-    .news-item {
-      border-bottom: 1px solid #eee;
-      padding: 1rem 0;
-    }
-    
-    .news-item:last-child {
-      border-bottom: none;
-    }
-    
-    .sentiment {
-      display: inline-block;
-      padding: 0.25rem 0.5rem;
-      border-radius: 3px;
-      font-size: 0.8rem;
-      margin-left: 0.5rem;
-    }
-    
-    .sentiment.positive {
-      background-color: var(--secondary-color);
-      color: white;
-    }
-    
-    .sentiment.negative {
-      background-color: var(--danger-color);
-      color: white;
-    }
-    
-    .sentiment.neutral {
-      background-color: #6c757d;
-      color: white;
-    }
-    
-    .portfolio-list {
-      list-style: none;
-    }
-    
-    .portfolio-item {
-      background-color: #f8f9fa;
-      margin-bottom: 1rem;
-      padding: 1rem;
-      border-radius: 5px;
-      border-left: 5px solid var(--primary-color);
-    }
-    
-    .portfolio-actions {
-      margin-top: 1rem;
-      display: flex;
-      gap: 0.5rem;
-    }
-    
-    .chart-container {
+
+    .search-input {
       width: 100%;
-      height: 400px;
+      padding: 14px 20px 14px 45px;
+      border-radius: 99px;
+      /* Pill shape */
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      font-size: 0.95rem;
+      box-shadow: var(--shadow-sm);
+      outline: none;
+      transition: all 0.2s;
     }
-    
-    .section {
+
+    .search-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-light);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+    }
+
+    .suggestions-dropdown {
+      position: absolute;
+      top: 110%;
+      left: 0;
+      right: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-md);
+      max-height: 400px;
+      overflow-y: auto;
       display: none;
+      z-index: 100;
     }
-    
-    .section.active {
+
+    .suggestion-item {
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .suggestion-item:hover {
+      background: var(--primary-light);
+    }
+
+    /* --- Tabs Logic --- */
+    .tab-content {
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .tab-content.active {
       display: block;
     }
-    
-    .features {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 2rem;
-      margin: 2rem 0;
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
-    
-    .feature-card {
-      background-color: white;
-      border-radius: 10px;
-      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+
+    /* --- Cards & Grid --- */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
       padding: 1.5rem;
-      text-align: center;
-      transition: transform 0.3s ease;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 1.5rem;
     }
-    
-    .feature-card:hover {
-      transform: translateY(-5px);
-    }
-    
-    .feature-icon {
-      font-size: 2.5rem;
-      color: var(--primary-color);
+
+    .card-header {
+      font-weight: 700;
+      font-size: 1.1rem;
       margin-bottom: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
-    
-    .feature-card h3 {
-      font-size: 1.5rem;
-      margin-bottom: 1rem;
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
     }
-    
-    .feature-card p {
-      color: #777;
-      line-height: 1.6;
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 1.5rem;
     }
-    
-    footer {
-      background-color: var(--dark-color);
+
+    /* --- Buttons --- */
+    .btn {
+      padding: 10px 20px;
+      border-radius: 8px;
+      background: var(--primary);
       color: white;
-      text-align: center;
-      padding: 2rem 0;
-      margin-top: 2rem;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
     }
-    
-    @media (max-width: 768px) {
-      .search-form {
-        flex-direction: column;
-      }
-      
-      .portfolio-actions {
-        flex-direction: column;
-      }
-      
-      .navbar {
-        flex-direction: column;
-        padding: 1rem;
-      }
-      
-      .nav-links {
-        margin-top: 1rem;
-      }
-      
-      .nav-links li {
-        margin: 0 0.5rem;
-      }
+
+    .btn:hover {
+      opacity: 0.9;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-main);
+    }
+
+    /* --- Utilities --- */
+    .badge {
+      font-size: 0.75rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    /* --- Stock Table --- */
+    .stock-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .stock-table th {
+      text-align: left;
+      color: var(--text-muted);
+      padding: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .stock-table td {
+      padding: 12px 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.95rem;
+    }
+
+    .glass-border {
+      border: var(--glass-border);
+    }
+
+    /* Custom Legend CSS */
+    .sector-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 10px;
+    }
+
+    #sectorLegend {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 280px;
+      overflow-y: auto;
+      width: 180px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-main);
+    }
+
+    .legend-box {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      flex-shrink: 0;
     }
   </style>
 </head>
+
 <body>
-  <nav class="navbar">
-    <h1><i class="fas fa-chart-line"></i> Stock Market Dashboard</h1>
-    <ul class="nav-links">
-      <li><a href="#" onclick="showSection('home')">Home</a></li>
-      <li><a href="#" onclick="showSection('search')">Search Stocks</a></li>
-      <li><a href="#" onclick="showSection('portfolio')">Portfolio</a></li>
-    </ul>
-  </nav>
 
-  <div class="container">
-    <!-- Home Section -->
-    <section id="home" class="section active">
-      <div class="hero">
-        <h2>Track. Analyze. Invest.</h2>
-        <p>
-          Get real-time stock data, news sentiment analysis, and personalized
-          recommendations to make informed investment decisions.
-        </p>
-        <button class="btn btn-primary" onclick="showSection('search')">
-          Get Started
-        </button>
+  <!-- 1. LOGIN SCREEN -->
+  <div id="login-view">
+    <div class="auth-card">
+      <div style="font-size: 3rem; margin-bottom: 10px;">⚡</div>
+      <h2 style="margin-bottom: 5px;">Welcome to FinWiz</h2>
+      <p style="color: var(--text-muted); margin-bottom: 20px;">Intelligent Investment Platform</p>
+
+      <form id="login-form">
+        <input type="email" id="email" class="auth-input" placeholder="Email Address" required>
+        <input type="password" id="password" class="auth-input" placeholder="Password" required>
+        <button type="submit" class="btn" style="width: 100%;">Sign In</button>
+      </form>
+      <div style="margin-top: 15px; font-size: 0.9rem;">
+        <a href="#" onclick="toggleRegister()" style="color: var(--primary);">Create an account</a>
       </div>
-
-      <div class="features">
-        <div class="feature-card">
-          <div class="feature-icon">
-            <i class="fas fa-search-dollar"></i>
-          </div>
-          <h3>Real-time Data</h3>
-          <p>
-            Access up-to-date stock prices and market information to stay ahead
-            of market movements.
-          </p>
-        </div>
-        <div class="feature-card">
-          <div class="feature-icon">
-            <i class="fas fa-newspaper"></i>
-          </div>
-          <h3>News Analysis</h3>
-          <p>
-            Get the latest news with sentiment analysis to understand market
-            sentiment for your stocks.
-          </p>
-        </div>
-        <div class="feature-card">
-          <div class="feature-icon">
-            <i class="fas fa-chart-bar"></i>
-          </div>
-          <h3>Interactive Charts</h3>
-          <p>
-            Visualize stock performance with interactive charts to identify
-            trends and patterns.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Search Section -->
-    <section id="search" class="section">
-      <div class="search-container">
-        <form class="search-form" id="stock-form">
-          <input
-            type="text"
-            id="stock-symbol"
-            placeholder="Enter stock symbol (e.g., AAPL, MSFT)"
-            required
-          />
-          <button type="submit" class="btn btn-primary">Search</button>
-        </form>
-      </div>
-
-      <div id="stock-result" style="display: none;">
-        <div class="card">
-          <div class="card-header">
-            <span id="stock-title"></span>
-          </div>
-          <div class="card-body">
-            <div class="stock-info">
-              <div class="info-item">
-                <h3>Current Price</h3>
-                <p id="stock-price"></p>
-              </div>
-              <div class="info-item">
-                <h3>Currency</h3>
-                <p id="stock-currency"></p>
-              </div>
-              <div class="info-item">
-                <h3>Last Updated</h3>
-                <p id="stock-timestamp"></p>
-              </div>
-            </div>
-
-            <div>
-              <h3>Recommendation</h3>
-              <div id="stock-recommendation" class="recommendation"></div>
-            </div>
-
-            <div class="portfolio-actions">
-              <button class="btn btn-success" id="add-to-portfolio-btn">
-                Add to Portfolio
-              </button>
-              <div id="shares-input" style="display: none;">
-                <input
-                  type="number"
-                  id="shares-amount"
-                  placeholder="Number of shares"
-                  min="1"
-                  value="1"
-                />
-                <button class="btn btn-primary" id="confirm-add">
-                  Confirm
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">Price Chart</div>
-          <div class="card-body">
-            <div class="chart-container" id="stock-chart"></div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">Latest News & Sentiment</div>
-          <div class="card-body">
-            <div id="news-list" class="news-list"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Portfolio Section -->
-    <section id="portfolio" class="section">
-      <div class="card">
-        <div class="card-header">Your Portfolio</div>
-        <div class="card-body">
-          <div id="portfolio-container">
-            <p id="portfolio-empty">
-              Your portfolio is empty. Search for stocks to add them to your portfolio.
-            </p>
-            <ul id="portfolio-list" class="portfolio-list"></ul>
-          </div>
-        </div>
-      </div>
-    </section>
+      <p id="login-error" style="color: var(--danger); margin-top: 10px; display: none;"></p>
+    </div>
   </div>
 
-  <footer>
-    <p>&copy; 2025 Stock Market Dashboard. All rights reserved.</p>
-  </footer>
+  <!-- 2. APP SHELL (Sidebar + Main) -->
+  <div id="app-shell" style="display: none;">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="brand"><i class="fas fa-bolt"></i> FinWiz</div>
+      <div class="nav-item active" onclick="switchTab('dashboard')"><i class="fas fa-home"></i> Dashboard</div>
+      <div class="nav-item" onclick="switchTab('explore')"><i class="fas fa-compass"></i> Explore</div>
+      <div class="nav-item" onclick="switchTab('portfolio')"><i class="fas fa-wallet"></i> My Portfolio</div>
+      <div class="nav-item" onclick="switchTab('analytics')"><i class="fas fa-heartbeat"></i> AI Health Check</div>
+      <div class="nav-item" onclick="switchTab('profile')"><i class="fas fa-user-circle"></i> Profile</div>
+      <div style="flex:1"></div>
+      <div class="nav-item" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</div>
+    </div>
 
-  <script>
-    // Navigation: Show selected section
-    function showSection(sectionId) {
-      document.querySelectorAll('.section').forEach(section => {
-        section.classList.remove('active');
-      });
-      document.getElementById(sectionId).classList.add('active');
-    }
+    <!-- Main Content -->
+    <div class="main-content">
 
-    // API URL – adjust if needed
-    const API_URL = 'http://localhost:8000';
+      <!-- Top Bar -->
+      <div class="top-bar">
+        <div class="page-title">
+          <h1 id="page-header">Market Overview</h1>
+          <p id="user-greeting">Welcome back</p>
+        </div>
 
-    // Handle stock form submission
-    document.getElementById('stock-form').addEventListener('submit', async function(e) {
-      e.preventDefault();
-      const symbol = document.getElementById('stock-symbol').value.toUpperCase();
-      if (!symbol) return;
+        <!-- Global Search (Restored) -->
+        <div class="search-root">
+          <i class="fas fa-search search-icon"></i>
+          <input type="text" class="search-input" id="global-search" placeholder="Search stocks (e.g. Tata, Apple)..."
+            autocomplete="off">
+          <div class="suggestions-dropdown" id="search-dropdown"></div>
+        </div>
+      </div>
 
-      try {
-        // Show loading state
-        document.getElementById('stock-result').style.display = 'block';
-        document.getElementById('stock-title').textContent = `Loading data for ${symbol}...`;
+      <!-- TAB: DASHBOARD -->
+      <div id="dashboard" class="tab-content active">
+        <!-- Indices Ticker -->
+        <div style="display:flex; gap:15px; margin-bottom:20px; overflow-x:auto;">
+          <div id="index-nifty" class="card"
+            style="min-width:180px; padding:15px; display:flex; flex-direction:column; justify-content:center;">
+            <div style="font-size:0.8rem; font-weight:700; color:var(--text-muted); margin-bottom:5px;">NIFTY 50</div>
+            <div style="font-size:1.2rem; font-weight:700;">Loading...</div>
+          </div>
+          <div id="index-sensex" class="card"
+            style="min-width:180px; padding:15px; display:flex; flex-direction:column; justify-content:center;">
+            <div style="font-size:0.8rem; font-weight:700; color:var(--text-muted); margin-bottom:5px;">SENSEX</div>
+            <div style="font-size:1.2rem; font-weight:700;">Loading...</div>
+          </div>
+        </div>
 
-        // Fetch stock data
-        const response = await fetch(`${API_URL}/stock/${symbol}`);
-        if (!response.ok) {
-          throw new Error('Failed to fetch stock data');
-        }
-        const data = await response.json();
-        displayStockData(data);
+        <!-- Dashboard Grid -->
+        <div class="grid-2">
+          <!-- 1. Portfolio Summary Widget -->
+          <div class="card" style="position:relative; overflow:hidden;">
+            <div class="card-header">💼 My Portfolio</div>
+            <div style="padding: 10px;">
+              <div style="font-size:0.9rem; color:var(--text-muted);">Net Worth (INR)</div>
+              <div id="dash-networth"
+                style="font-size:2rem; font-weight:800; color:var(--primary); margin-bottom:10px;">₹0.00</div>
 
-        // Fetch stock chart data
-        const chartResponse = await fetch(`${API_URL}/stock-chart/${symbol}`, { method: 'GET' });
-        if (!chartResponse.ok) {
-          throw new Error('Failed to fetch stock chart');
-        }
-        const chartData = await chartResponse.json();
-        displayStockChart(chartData);
-
-      } catch (error) {
-        console.error('Error:', error);
-        document.getElementById('stock-title').textContent = 'Error fetching data';
-      }
-    });
-
-    // Update stock data display
-    function displayStockData(data) {
-      document.getElementById('stock-title').textContent = data.symbol;
-      document.getElementById('stock-price').textContent = `${data.price.toFixed(2)}`;
-      document.getElementById('stock-currency').textContent = data.currency;
-      document.getElementById('stock-timestamp').textContent = data.timestamp;
-
-      const recElem = document.getElementById('stock-recommendation');
-      recElem.textContent = data.recommendation;
-      recElem.className = 'recommendation';
-      if (data.recommendation === 'BUY') {
-        recElem.classList.add('buy');
-      } else if (data.recommendation === 'SELL') {
-        recElem.classList.add('sell');
-      } else {
-        recElem.classList.add('hold');
-      }
-
-      // Update news section
-      const newsList = document.getElementById('news-list');
-      newsList.innerHTML = '';
-      if (data.news_sentiments && data.news_sentiments.length > 0) {
-        data.news_sentiments.forEach(news => {
-          const newsItem = document.createElement('div');
-          newsItem.className = 'news-item';
-          const sentimentClass = news.sentiment.toLowerCase();
-          newsItem.innerHTML = `
-            <p>${news.headline}
-              <span class="sentiment ${sentimentClass}">${news.sentiment}</span>
-            </p>
-          `;
-          newsList.appendChild(newsItem);
-        });
-      } else {
-        newsList.innerHTML = '<p>No news available</p>';
-      }
-
-      // Show "Add to Portfolio" button and reset share input
-      document.getElementById('add-to-portfolio-btn').style.display = 'block';
-      document.getElementById('shares-input').style.display = 'none';
-      document.getElementById('add-to-portfolio-btn').dataset.symbol = data.symbol;
-    }
-
-    // Display stock chart using Plotly
-    function displayStockChart(chartData) {
-      Plotly.newPlot('stock-chart', chartData.data, chartData.layout);
-    }
-
-    // Handle "Add to Portfolio" button click
-    document.getElementById('add-to-portfolio-btn').addEventListener('click', function() {
-      document.getElementById('add-to-portfolio-btn').style.display = 'none';
-      document.getElementById('shares-input').style.display = 'flex';
-    });
-
-    // Handle "Confirm" button for portfolio addition
-    document.getElementById('confirm-add').addEventListener('click', async function() {
-      const symbol = document.getElementById('add-to-portfolio-btn').dataset.symbol;
-      const shares = parseInt(document.getElementById('shares-amount').value);
-      if (!symbol || isNaN(shares) || shares < 1) {
-        alert('Please enter a valid number of shares');
-        return;
-      }
-
-      try {
-        // Send a POST request with JSON payload
-        const response = await fetch(`${API_URL}/portfolio/add`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({"symbol": symbol, "shares": shares})
-        });
-        if (!response.ok) {
-          throw new Error('Failed to add to portfolio');
-        }
-        const data = await response.json();
-        alert(`Added ${shares} shares of ${symbol} to your portfolio`);
-
-        // Reset the form
-        document.getElementById('add-to-portfolio-btn').style.display = 'block';
-        document.getElementById('shares-input').style.display = 'none';
-        document.getElementById('shares-amount').value = 1;
-
-        // Update portfolio view if visible
-        if (document.getElementById('portfolio').classList.contains('active')) {
-          fetchPortfolio();
-        }
-      } catch (error) {
-        console.error('Error:', error);
-        alert('Failed to add stock to portfolio');
-      }
-    });
-
-    // Fetch portfolio data from the backend
-    async function fetchPortfolio() {
-      try {
-        const response = await fetch(`${API_URL}/portfolio-data`, { method: 'GET' });
-        if (!response.ok) {
-          throw new Error('Failed to fetch portfolio');
-        }
-        const data = await response.json();
-        displayPortfolio(data.portfolio);
-      } catch (error) {
-        console.error('Error:', error);
-        document.getElementById('portfolio-container').innerHTML =
-          '<p>Failed to load portfolio. Please try again later.</p>';
-      }
-    }
-
-    // Display portfolio data
-    function displayPortfolio(portfolio) {
-      const portfolioList = document.getElementById('portfolio-list');
-      const portfolioEmpty = document.getElementById('portfolio-empty');
-
-      if (Object.keys(portfolio).length === 0) {
-        portfolioList.innerHTML = '';
-        portfolioEmpty.style.display = 'block';
-        return;
-      }
-
-      portfolioEmpty.style.display = 'none';
-      portfolioList.innerHTML = '';
-      for (const symbol in portfolio) {
-        const positions = portfolio[symbol];
-        positions.forEach((position, index) => {
-          const listItem = document.createElement('li');
-          listItem.className = 'portfolio-item';
-          const totalValue = position.shares * position.price;
-          listItem.innerHTML = `
-            <h3>${symbol} - Position ${index + 1}</h3>
-            <div class="stock-info">
-              <div class="info-item">
-                <h3>Shares</h3>
-                <p>${position.shares}</p>
-              </div>
-              <div class="info-item">
-                <h3>Buy Price</h3>
-                <p>${position.price.toFixed(2)}</p>
-              </div>
-              <div class="info-item">
-                <h3>Total Value</h3>
-                <p>${totalValue.toFixed(2)}</p>
-              </div>
-              <div class="info-item">
-                <h3>Buy Date</h3>
-                <p>${position.timestamp}</p>
+              <div style="display:flex; gap:15px;">
+                <div>
+                  <div style="font-size:0.8rem; color:var(--text-muted);">Holdings</div>
+                  <div id="dash-holdings" style="font-weight:700;">0</div>
+                </div>
+                <div>
+                  <div style="font-size:0.8rem; color:var(--text-muted);">Top Sector</div>
+                  <div id="dash-sector" style="font-weight:700;">-</div>
+                </div>
               </div>
             </div>
-            <div class="recommendation ${position.recommendation.toLowerCase()}">${position.recommendation}</div>
+            <!-- Decorative BG Circle -->
+            <div
+              style="position:absolute; top:-20px; right:-20px; width:100px; height:100px; background:var(--primary-light); border-radius:50%; opacity:0.5;">
+            </div>
+          </div>
+
+          <!-- 2. Top Movers Widget -->
+          <div class="card">
+            <div class="card-header">🚀 Top Movers Today</div>
+            <div id="dash-movers" style="display:flex; flex-direction:column; gap:8px;">
+              <p style="color:var(--text-muted); font-size:0.9rem;">Loading market data...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Global Market Section -->
+        <div style="margin-top:20px;">
+          <h3 style="margin-bottom:15px; font-weight:700;">🌍 Global Market Pulse</h3>
+          <div id="dash-news" class="grid-2">
+            <p style="color:var(--text-muted);">Loading global data...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: EXPLORE (Advanced Scanner) -->
+      <div id="explore" class="tab-content">
+        <!-- Controls -->
+        <div class="card" style="padding:1rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="display: flex; gap: 10px;">
+              <button class="btn" id="btn-indian" onclick="setMarket('Indian')">🇮🇳 Indian</button>
+              <button class="btn btn-outline" id="btn-global" onclick="setMarket('Global')">🇺🇸 Global</button>
+            </div>
+            <div style="display: flex; gap: 10px;">
+              <select id="sort-select" onchange="runScanner()"
+                style="padding:10px; border-radius:8px; border:1px solid var(--border);">
+                <option value="gainers">🟢 Top Gainers</option>
+                <option value="losers">🔴 Top Losers</option>
+                <option value="active">🔥 Most Active</option>
+              </select>
+              <button class="btn btn-primary" onclick="runScanner()"><i class="fas fa-sync"></i> Scan</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Results Grid -->
+          <div class="card" style="height: 500px; display:flex; flex-direction:column;">
+            <div class="card-header">🔴🟢 Live Market Scanner</div>
+            <div
+              style="display:grid; grid-template-columns: 1.5fr 1fr 1fr; padding: 0 10px 10px 10px; color:var(--text-muted); font-size:0.8rem; font-weight:700;">
+              <div>SYMBOL</div>
+              <div style="text-align:right;">PRICE</div>
+              <div style="text-align:right;">CHANGE</div>
+            </div>
+            <div id="scanner-results" style="flex:1; overflow-y: auto; display:flex; flex-direction:column; gap:6px;">
+              <!-- JS injected -->
+            </div>
+          </div>
+
+          <!-- Detailed View & Summary -->
+          <div class="card">
+            <div class="card-header">ℹ️ Scanner Info</div>
+            <p style="color:var(--text-muted); line-height:1.6;">
+              Scanning <strong>100+ Top Stocks</strong> in real-time.
+              <br><br>
+              <strong>Gainers/Losers:</strong> Calculated based on live % change from previous close.
+              <br><br>
+              <strong>Note:</strong> Data is fetched live from Yahoo Finance.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: PROFILE -->
+      <div id="profile" class="tab-content">
+        <div class="card" style="max-width: 500px; margin: 0 auto;">
+          <div class="card-header">👤 User Profile</div>
+          <div style="text-align:center; padding: 2rem;">
+            <div
+              style="width: 80px; height: 80px; background: var(--primary-light); color: var(--primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2rem; margin: 0 auto 1rem auto;">
+              <i class="fas fa-user"></i>
+            </div>
+            <h2 id="prof-name">User Name</h2>
+            <p id="prof-email" style="color:var(--text-muted); margin-bottom: 2rem;">user@example.com</p>
+
+            <div class="grid-2" style="margin-bottom: 1rem;">
+              <div style="background:var(--bg-body); padding:1rem; border-radius:8px;">
+                <div style="font-size:0.8rem; color:var(--text-muted);">Net Worth</div>
+                <div id="prof-net-worth" style="font-size:1.2rem; font-weight:700;">$0.00</div>
+              </div>
+              <div style="background:var(--bg-body); padding:1rem; border-radius:8px;">
+                <div style="font-size:0.8rem; color:var(--text-muted);">Holdings</div>
+                <div id="prof-count" style="font-size:1.2rem; font-weight:700;">0</div>
+              </div>
+            </div>
+
+            <div style="text-align: left; background: var(--bg-body); padding: 1rem; border-radius: 8px;">
+              <p><strong>Account ID:</strong> <span id="prof-id">#</span></p>
+              <p><strong>Member Since:</strong> Today</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: ANALYTICS -->
+      <div id="analytics" class="tab-content">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><i class="fas fa-heartbeat"></i> AI Health Score</div>
+            <div style="text-align:center; padding:2rem;">
+              <div id="health-score" style="font-size:4rem; font-weight:800; color:var(--primary);">0</div>
+              <p style="color:var(--text-muted); font-size:1.2rem;">/ 100</p>
+              <hr style="margin:1.5rem 0; border-top:1px solid var(--border);">
+              <p id="health-msg" style="font-weight:600; color:var(--text-main);">Analyzing your portfolio...</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><i class="fas fa-chart-pie"></i> Sector Allocation</div>
+            <div class="sector-container" style="height: 300px;">
+              <div style="flex: 1.5; height: 100%; position: relative;">
+                <canvas id="sectorChart"></canvas>
+              </div>
+              <div id="sectorLegend">
+                <!-- Legend injected here -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:20px;">
+          <div class="card-header"><i class="fas fa-chart-line"></i> Portfolio Concentration</div>
+          <div style="height: 300px;">
+            <canvas id="concentrationChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: PORTFOLIO -->
+      <div id="portfolio" class="tab-content">
+        <div class="card">
+          <div class="card-header"><i class="fas fa-briefcase"></i> Your Holdings</div>
+          <table class="stock-table">
+            <thead>
+              <tr>
+                <th>Symbol</th>
+                <th>Shares</th>
+                <th>Avg. Price</th>
+                <th>Total Value</th>
+                <th>AI Verdict</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="portfolio-tbody">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCRIPTS -->
+  <!-- STOCK DETAILS MODAL -->
+  <div id="stock-modal" class="modal-overlay" style="display: none; align-items: center; justify-content: center;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-symbol">SYMBOL</h2>
+        <button class="btn-icon" onclick="closeModal()">×</button>
+      </div>
+
+      <div style="margin-bottom: 20px;">
+        <span style="font-size: 2rem; font-weight: 800;" id="modal-price-header">0.00</span>
+        <span style="color: var(--text-muted);">INR</span>
+      </div>
+
+      <!-- Chart Container -->
+      <div style="height: 250px; width: 100%; margin-bottom: 20px;">
+        <canvas id="stockChart"></canvas>
+      </div>
+
+      <div style="display: flex; gap: 10px; margin-top: 20px;">
+        <input type="number" id="qty-input" class="input-modern" value="1" min="1" style="width: 80px;">
+        <button class="btn" style="flex: 1;" onclick="buyStock()">Buy / Add to Portfolio</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // State
+    let token = localStorage.getItem('access_token');
+    let currentUser = null;
+    let currentStockData = null;
+
+    // --- Init ---
+    async function init() {
+      if (token) {
+        try {
+          const res = await fetch('/users/me', { headers: { 'Authorization': 'Bearer ' + token } });
+          if (res.ok) {
+            currentUser = await res.json();
+            showApp();
+          } else { logout(); }
+        } catch (e) { logout(); }
+      } else { showLogin(); }
+
+      loadDashboardData(); // Start Dashboard Widgets
+    }
+
+    // --- Indices Ticker ---
+    async function loadIndices() {
+      try {
+        const res = await fetch('/api/market-status');
+        const data = await res.json();
+
+        data.forEach(d => {
+          const elId = d.name.includes("NIFTY") ? "index-nifty" : "index-sensex";
+          const el = document.getElementById(elId);
+          if (el) {
+            const color = d.change >= 0 ? "var(--success)" : "var(--danger)";
+            const icon = d.change >= 0 ? "+" : "";
+            el.innerHTML = `
+                         <div style="font-size:0.8rem; font-weight:700; color:var(--text-muted); margin-bottom:5px;">${d.name}</div>
+                         <div style="font-size:1.2rem; font-weight:700;">${d.price.toFixed(2)}</div>
+                         <div style="font-size:0.9rem; font-weight:600; color:${color}; margin-top:5px;">
+                            ${icon}${d.change.toFixed(2)} (${d.change_p.toFixed(2)}%)
+                         </div>
+                    `;
+          }
+        });
+      } catch (e) { }
+      // Poll every 30s
+      setTimeout(loadIndices, 30000);
+    }
+
+    // --- Stock Details with Chart (Legacy Removed) ---
+    // Using the newer Chart.js version defined below
+
+    // --- Search & Recents ---
+    const searchInp = document.getElementById('global-search');
+    const suggestBox = document.getElementById('search-dropdown');
+
+    // Load Recents on focus
+    if (searchInp) {
+      searchInp.addEventListener('focus', () => {
+        if (searchInp.value.length === 0) showRecents();
+      });
+    }
+
+    function showRecents() {
+      // Prevent JSON parse error if empty
+      let recents = [];
+      try {
+        recents = JSON.parse(localStorage.getItem('recent_stocks') || '[]');
+      } catch (e) { recents = []; }
+
+      if (recents.length === 0) return;
+
+      suggestBox.innerHTML = '<div style="padding:8px; font-size:0.8rem; font-weight:700; color:#aaa;">⏱️ Recent Searches</div>';
+      recents.forEach(s => {
+        const div = document.createElement('div');
+        div.className = 'suggestion-item';
+        div.innerHTML = `<span style="font-weight:600">${s}</span>`;
+        div.onclick = () => loadStock(s);
+        suggestBox.appendChild(div);
+      });
+      suggestBox.style.display = 'block';
+    }
+
+    function addToRecents(symbol) {
+      let recents = [];
+      try {
+        recents = JSON.parse(localStorage.getItem('recent_stocks') || '[]');
+      } catch (e) { recents = []; }
+
+      recents = recents.filter(s => s !== symbol);
+      recents.unshift(symbol);
+      if (recents.length > 5) recents.pop();
+      localStorage.setItem('recent_stocks', JSON.stringify(recents));
+    }
+
+    searchInp.addEventListener('input', async (e) => {
+      const q = e.target.value;
+      if (q.length === 0) { showRecents(); return; }
+      if (q.length < 2) { suggestBox.style.display = 'none'; return; }
+
+      try {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+        const matches = await res.json();
+
+        suggestBox.innerHTML = '';
+        if (matches.length > 0) {
+          suggestBox.style.display = 'block';
+          matches.forEach(s => {
+            const div = document.createElement('div');
+            div.className = 'suggestion-item';
+            div.innerHTML = `
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <div>
+                                <div style="font-weight:700; font-size:0.95rem;">${s.name}</div>
+                                <div style="font-size:0.75rem; color:#aaa;">${s.symbol} • ${s.exch}</div>
+                            </div>
+                            <div style="font-size:0.8rem; background:var(--bg-secondary); padding:2px 6px; border-radius:4px;">${s.type}</div>
+                        </div>
+                    `;
+            div.onclick = () => loadStock(s.symbol);
+            suggestBox.appendChild(div);
+          });
+        } else { suggestBox.style.display = 'none'; }
+      } catch (e) { }
+    });
+
+    // Close suggestions on click outside
+    document.addEventListener('click', (e) => {
+      if (!searchInp.contains(e.target) && !suggestBox.contains(e.target)) {
+        suggestBox.style.display = 'none';
+      }
+    });
+
+    init();
+
+    let currentMarket = 'Indian';
+
+    function showApp() {
+      document.getElementById('login-view').style.display = 'none';
+      document.getElementById('app-shell').style.display = 'flex';
+      document.getElementById('user-greeting').textContent = `Welcome back, ${currentUser.full_name}`;
+
+      // Populate Profile
+      document.getElementById('prof-name').textContent = currentUser.full_name;
+      document.getElementById('prof-email').textContent = currentUser.email;
+      document.getElementById('prof-id').textContent = currentUser.id;
+
+      loadPortfolio();
+      runScanner(); // Run default scan
+    }
+
+    // --- Scanner Logic ---
+    function setMarket(m) {
+      currentMarket = m;
+      if (m === 'Indian') {
+        document.getElementById('btn-indian').className = 'btn';
+        document.getElementById('btn-global').className = 'btn btn-outline';
+      } else {
+        document.getElementById('btn-indian').className = 'btn btn-outline';
+        document.getElementById('btn-global').className = 'btn';
+      }
+      runScanner();
+    }
+
+    async function runScanner() {
+      const sort = document.getElementById('sort-select').value;
+      const list = document.getElementById('scanner-results');
+      list.innerHTML = '<p style="text-align:center; padding:2rem; color:var(--text-muted);">📡 Scanning Market...</p>';
+
+      try {
+        const res = await fetch(`/api/scanner?market=${currentMarket}&sort_by=${sort}`);
+        const stocks = await res.json();
+
+        list.innerHTML = '';
+
+        if (stocks.length === 0) {
+          list.innerHTML = '<p style="text-align:center; padding:1rem;">No data found.</p>';
+          return;
+        }
+
+        stocks.forEach(s => {
+          const item = document.createElement('div');
+          item.className = 'suggestion-item';
+          item.style.padding = '10px';
+
+          const color = s.change_p >= 0 ? 'var(--success)' : 'var(--danger)';
+          const icon = s.change_p >= 0 ? '▲' : '▼';
+          const bg = s.change_p >= 0 ? 'var(--success-bg)' : 'var(--danger-bg)';
+
+          const isINR = s.symbol.endsWith('.NS') || s.symbol.endsWith('.BO');
+          const currency = isINR ? '₹' : '$';
+
+          item.innerHTML = `
+                        <div style="cursor:pointer;" onclick="loadStock('${s.symbol}')">
+                            <div style="font-weight:700; color:var(--text-main); font-size:0.95rem;">${s.name}</div>
+                            <div style="font-size:0.75rem; color:var(--text-muted);">${s.symbol}</div>
+                        </div>
+                        <div style="text-align:right; font-weight:600;">${currency}${s.price.toFixed(2)}</div>
+                        <div style="text-align:right;">
+                             <span style="font-size:0.8rem; color:${color}; background:${bg}; padding:2px 6px; border-radius:4px; font-weight:700;">
+                                ${icon} ${Math.abs(s.change_p).toFixed(2)}%
+                             </span>
+                        </div>
+                    `;
+          // item.onclick logic moved inline or can remain here if scoping issues. 
+          // Let's keep the row itself clickable but simpler.
+          item.onclick = () => loadStock(s.symbol);
+          list.appendChild(item);
+        });
+
+      } catch (e) {
+        console.error(e);
+        list.innerHTML = '<p style="text-align:center; color:red;">Scan failed.</p>';
+      }
+    }
+
+    function showLogin() {
+      document.getElementById('login-view').style.display = 'flex';
+      document.getElementById('app-shell').style.display = 'none';
+    }
+
+    function logout() {
+      localStorage.removeItem('access_token');
+      location.reload();
+    }
+
+    // --- Auth Logic ---
+    const loginForm = document.getElementById('login-form');
+    if (loginForm) {
+      loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+
+        const formData = new URLSearchParams();
+        formData.append('username', email);
+        formData.append('password', password);
+
+        try {
+          const res = await fetch('/token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formData
+          });
+
+          if (res.ok) {
+            const data = await res.json();
+            localStorage.setItem('access_token', data.access_token);
+            location.reload();
+          } else {
+            const errEl = document.getElementById('login-error');
+            if (errEl) {
+              errEl.textContent = "Invalid Credentials";
+              errEl.style.display = 'block';
+            }
+          }
+        } catch (e) { console.error(e); }
+      });
+    }
+
+    // Quick Register Hack
+    let isRegister = false;
+    function toggleRegister() {
+      isRegister = !isRegister;
+      const form = document.getElementById('login-form');
+      const h2 = document.querySelector('.auth-card h2');
+      const btn = document.querySelector('.auth-card button');
+
+      if (isRegister) {
+        h2.textContent = "Create Account";
+        btn.textContent = "Sign Up";
+        const nameInput = document.createElement('input');
+        nameInput.type = "text"; nameInput.id = "fullname"; nameInput.className = "auth-input"; nameInput.placeholder = "Full Name"; nameInput.required = true;
+        form.insertBefore(nameInput, form.firstChild);
+
+        form.onsubmit = async (e) => {
+          e.preventDefault();
+          const regRes = await fetch('/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email: document.getElementById('email').value,
+              password: document.getElementById('password').value,
+              full_name: document.getElementById('fullname').value
+            })
+          });
+          if (regRes.ok) {
+            const data = await regRes.json();
+            localStorage.setItem('access_token', data.access_token);
+            location.reload();
+          } else { alert("Registration Failed"); }
+        };
+      } else { location.reload(); }
+    }
+
+    // --- Navigation ---
+    function switchTab(tabId) {
+      // Hide all tab contents
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      // Show target
+      const target = document.getElementById(tabId);
+      if (target) target.classList.add('active');
+
+      // Update Sidebar Active State
+      document.querySelectorAll('.sidebar .nav-item').forEach(el => {
+        el.classList.remove('active');
+        if (el.getAttribute('onclick') && el.getAttribute('onclick').includes(tabId)) {
+          el.classList.add('active');
+        }
+      });
+
+      // Trigger data loads
+      if (tabId === 'portfolio') loadPortfolio();
+      if (tabId === 'analytics') loadAnalytics();
+    }
+
+    // --- Analytics & Visuals ---
+    let analyticsSectorChart = null;
+
+    async function loadAnalytics() {
+      try {
+        const res = await fetch('/api/analytics', { headers: { 'Authorization': 'Bearer ' + token } });
+        const data = await res.json();
+
+        // Update Health Score
+        const scoreEl = document.getElementById('health-score');
+        const msgEl = document.getElementById('health-msg');
+        if (scoreEl) {
+          scoreEl.textContent = data.health_score;
+          if (data.health_score > 70) scoreEl.style.color = 'var(--success)';
+          else if (data.health_score > 40) scoreEl.style.color = 'var(--primary)';
+          else scoreEl.style.color = 'var(--danger)';
+        }
+        if (msgEl) msgEl.textContent = data.diversity_msg;
+
+        // Render Selector (from data.sector_allocation)
+        renderSectorChart(data.sector_allocation);
+        // Render Concentration (from data.concentration_data)
+        renderConcentrationChart(data.concentration_data);
+
+      } catch (e) { console.error("Analytics fetch error", e); }
+    }
+
+    const sectorChartColors = ['#2563eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899'];
+
+    function renderSectorChart(allocation) {
+      const canvas = document.getElementById('sectorChart');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (analyticsSectorChart) analyticsSectorChart.destroy();
+
+      const labels = Object.keys(allocation);
+      const values = Object.values(allocation);
+
+      if (labels.length === 0) return;
+
+      analyticsSectorChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: labels,
+          datasets: [{
+            data: values,
+            backgroundColor: sectorChartColors,
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false } // Hide default
+          },
+          cutout: '70%'
+        }
+      });
+
+      // Populate Custom Legend
+      const legendContainer = document.getElementById('sectorLegend');
+      if (legendContainer) {
+        legendContainer.innerHTML = '';
+        const total = values.reduce((a, b) => a + b, 0);
+        labels.forEach((label, i) => {
+          const percent = ((values[i] / total) * 100).toFixed(1);
+          const item = document.createElement('div');
+          item.className = 'legend-item';
+          item.innerHTML = `
+            <div class="legend-box" style="background: ${sectorChartColors[i % sectorChartColors.length]}"></div>
+            <span style="flex:1">${label}</span>
+            <span style="color:var(--text-muted); font-size:0.8rem;">${percent}%</span>
           `;
-          portfolioList.appendChild(listItem);
+          legendContainer.appendChild(item);
         });
       }
     }
 
-    // Load portfolio when the portfolio section is shown
-    document.querySelector('.nav-links li:nth-child(3) a').addEventListener('click', fetchPortfolio);
+    let analyticsConcChart = null;
+    function renderConcentrationChart(concentration) {
+      const canvas = document.getElementById('concentrationChart');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (analyticsConcChart) analyticsConcChart.destroy();
+
+      const labels = Object.keys(concentration);
+      const values = Object.values(concentration);
+
+      if (labels.length === 0) return;
+
+      analyticsConcChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Portfolio Weight (%)',
+            data: values,
+            backgroundColor: 'rgba(37, 99, 235, 0.7)',
+            borderColor: '#2563eb',
+            borderWidth: 1,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          indexAxis: 'y',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `Weight: ${ctx.parsed.x.toFixed(1)}%`
+              }
+            }
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              max: 100,
+              grid: { color: 'rgba(0,0,0,0.05)' },
+              ticks: { callback: (v) => v + '%' }
+            },
+            y: {
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    // --- Portfolio Actions ---
+
+    // --- Stock Actions ---
+
+
+    // LOAD STOCK (Opens Modal)
+    // LOAD STOCK (Navigate to Details Page)
+    window.loadStock = function (symbol) {
+      console.log("Navigating to:", symbol);
+      window.location.href = `/stock-view/${symbol}`;
+    }
+
+    function closeModal() {
+      document.getElementById('stock-modal').style.display = 'none';
+    }
+
+    // BUY STOCK (New Modal UI)
+    async function buyStock() {
+      if (!currentStockSymbol) return;
+      const qty = document.getElementById('qty-input').value;
+
+      // We need price. We can grab it from the modal or just let backend handle/fetch it.
+      // But valid backend usually needs a price or fetches it. 
+      // Our backend /portfolio/add expects buy_price.
+      // We'll scrape it from the UI or use a stored value if we had one.
+      // For safety, let's fetch quote again or use the one displayed.
+      // As a shortcut, we'll parse the displayed price.
+      let price = 0;
+      try {
+        price = parseFloat(document.getElementById('modal-price-header').innerText.replace(/[^\d.]/g, ''));
+      } catch (e) { }
+
+      if (!token) {
+        alert("Session Expired. Please Logout and Login again.");
+        return;
+      }
+      try {
+        console.log("Attempting Buy. Token:", token);
+        const res = await fetch('/portfolio/add', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token
+          },
+          body: JSON.stringify({
+            symbol: currentStockSymbol,
+            shares: parseInt(qty),
+            buy_price: price
+          })
+        });
+        if (res.ok) {
+          alert("Stock Added to Portfolio!");
+          closeModal();
+          loadPortfolio(); // Refresh
+        } else {
+          alert("Failed to buy stock.");
+        }
+      } catch (e) { alert("Error connecting."); }
+    }
+
+    // LOAD PORTFOLIO
+    async function loadPortfolio() {
+      try {
+        const res = await fetch('/portfolio', { headers: { 'Authorization': 'Bearer ' + token } });
+        const items = await res.json();
+        const tbody = document.getElementById('portfolio-tbody');
+        tbody.innerHTML = '';
+
+        if (items.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">No holdings yet.</td></tr>';
+        }
+
+        items.forEach(item => {
+          const verdict = item.recommendation || 'Neutral';
+          const color = verdict === 'BUY' ? 'var(--success)' : (verdict === 'SELL' ? 'var(--danger)' : 'var(--text-muted)');
+
+          const isINR = item.symbol.endsWith('.NS') || item.symbol.endsWith('.BO');
+          const currency = isINR ? '₹' : '$';
+
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+                        <td>
+                            <div style="font-weight:700; color:var(--text-main);">${item.name}</div>
+                            <div style="font-size:0.75rem; color:var(--text-muted);">${item.symbol}</div>
+                        </td>
+                        <td>${item.shares}</td>
+                        <td>${currency}${item.buy_price.toFixed(2)}</td>
+                        <td>${currency}${item.total_value.toFixed(2)}</td>
+                        <td><span style="color:${color}; font-weight:700;">${verdict}</span></td>
+                        <td><button onclick="deleteItem(${item.id})" style="color:var(--danger); background:none; border:none; cursor:pointer;"><i class="fas fa-trash"></i></button></td>
+                     `;
+          tbody.appendChild(tr);
+        });
+
+        // Also Refresh Stats
+        loadProfileStats();
+
+      } catch (e) { console.error("Portfolio error", e); }
+    }
+
+    // DELETE ITEM
+    async function deleteItem(id) {
+      if (confirm('Sell/Remove this holding?')) {
+        try {
+          await fetch(`/portfolio/${id}`, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+          loadPortfolio();
+        } catch (e) { }
+      }
+    }
+
+    async function loadProfileStats() {
+      try {
+        const res = await fetch('/api/analytics', { headers: { 'Authorization': 'Bearer ' + token } });
+        const data = await res.json();
+
+        let netWorthHTML = '';
+        if (data.total_value_inr > 0) {
+          netWorthHTML += `<div>₹${data.total_value_inr.toLocaleString('en-IN', { minimumFractionDigits: 2 })} <span style="font-size:0.7em; color:#aaa;">(INR)</span></div>`;
+        }
+        if (data.total_value_usd > 0) {
+          netWorthHTML += `<div>$${data.total_value_usd.toLocaleString('en-US', { minimumFractionDigits: 2 })} <span style="font-size:0.7em; color:#aaa;">(USD)</span></div>`;
+        }
+        if (netWorthHTML === '') netWorthHTML = '$0.00';
+
+        // Update Profile Tab
+        const nwEl = document.getElementById('prof-net-worth');
+        if (nwEl) nwEl.innerHTML = netWorthHTML;
+        const cntEl = document.getElementById('prof-count');
+        if (cntEl) cntEl.textContent = data.count + " Holdings";
+
+        // Update Dashboard Widgets
+        const dNw = document.getElementById('dash-networth');
+        if (dNw) dNw.innerHTML = netWorthHTML;
+        const dCnt = document.getElementById('dash-holdings');
+        if (dCnt) dCnt.textContent = data.count;
+        const dSec = document.getElementById('dash-sector');
+        if (dSec) dSec.textContent = data.top_sector || 'None';
+
+      } catch (e) { }
+    }
+
+    // --- Dashboard Logic ---
+    async function loadDashboardData() {
+      loadIndices();
+      fetchPulse(); // Replaced News
+      fetchMovers();
+      loadProfileStats();
+    }
+
+    async function fetchPulse() {
+      try {
+        const res = await fetch('/api/market-pulse');
+        const pulse = await res.json();
+        const container = document.getElementById('dash-news'); // Reusing container ID or rename it?
+        // Let's reuse ID 'dash-news' (which is the bottom section) but clear it and style differently
+
+        if (!container) return;
+        container.innerHTML = '';
+        container.style.display = 'grid';
+        container.style.gridTemplateColumns = 'repeat(auto-fit, minmax(150px, 1fr))';
+        container.style.gap = '15px';
+
+        pulse.forEach(p => {
+          const div = document.createElement('div');
+          div.className = 'card';
+          div.style.padding = '15px';
+          div.style.textAlign = 'center';
+
+          const color = p.change >= 0 ? 'var(--success)' : 'var(--danger)';
+          const icon = p.change >= 0 ? '▲' : '▼';
+
+          div.innerHTML = `
+                          <div style="font-size:0.8rem; color:var(--text-muted); font-weight:700; margin-bottom:5px;">${p.name}</div>
+                          <div style="font-size:1.1rem; font-weight:800;">${p.price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                          <div style="color:${color}; font-size:0.8rem; font-weight:700; margin-top:5px;">
+                            ${icon} ${Math.abs(p.change_p).toFixed(2)}%
+                          </div>
+                      `;
+          container.appendChild(div);
+        });
+      } catch (e) { console.error("Pulse error", e); }
+    }
+
+    async function fetchMovers() {
+      try {
+        const res = await fetch('/api/scanner?sort_by=gainers&count=5'); // Get top 5 gainers
+        const movers = await res.json();
+        const container = document.getElementById('dash-movers');
+        container.innerHTML = '';
+
+        movers.forEach(m => {
+          const div = document.createElement('div');
+          div.style.display = 'flex';
+          div.style.justifyContent = 'space-between';
+          div.style.padding = '8px';
+          div.style.borderBottom = '1px solid var(--border)';
+          div.style.fontSize = '0.9rem';
+
+          const dispName = m.name && m.name.length < 20 ? m.name : m.symbol;
+
+          div.onclick = () => loadStock(m.symbol); // Enable Click
+          div.style.cursor = 'pointer';
+
+          const isINR = m.symbol.endsWith('.NS') || m.symbol.endsWith('.BO');
+          const currency = isINR ? '₹' : '$';
+
+          div.innerHTML = `
+                          <div>
+                              <div style="font-weight:600; color:var(--text-main);">${dispName}</div>
+                              <div style="font-size:0.7em; color:var(--text-muted);">${m.symbol} <span style="margin-left:5px; font-weight:700; color:var(--text-main);">${currency}${m.price.toFixed(2)}</span></div>
+                          </div>
+                          <div style="color:var(--success); font-weight:700; display:flex; align-items:center;">
+                            +${m.change_p.toFixed(2)}%
+                          </div>
+                      `;
+          container.appendChild(div);
+        });
+      } catch (e) { }
+    }
+
+    // Update Stats on Dashboard Card too
+    const origLoadStats = loadProfileStats;
+    loadProfileStats = async function () {
+      await origLoadStats(); // Update profile tab
+      // Update Dashboard Card
+      try {
+        const res = await fetch('/api/analytics', { headers: { 'Authorization': 'Bearer ' + token } });
+        const data = await res.json();
+
+        const dashNw = document.getElementById('dash-networth');
+        if (dashNw && data.total_value_inr) dashNw.textContent = `₹${data.total_value_inr.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+
+        const dashHold = document.getElementById('dash-holdings');
+        if (dashHold) dashHold.textContent = data.count;
+
+      } catch (e) { }
+    }
+
+    function renderChart(dates, prices) {
+      const ctx = document.getElementById('stockChart').getContext('2d');
+
+      if (window.myStockChart) {
+        window.myStockChart.destroy();
+        window.myStockChart = null;
+      }
+
+      // Gradient Fill
+      const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+      gradient.addColorStop(0, 'rgba(37, 99, 235, 0.2)');
+      gradient.addColorStop(1, 'rgba(37, 99, 235, 0)');
+
+      window.myStockChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: dates,
+          datasets: [{
+            label: 'Price (INR)',
+            data: prices,
+            borderColor: '#2563eb', // Primary Blue
+            backgroundColor: gradient,
+            borderWidth: 2,
+            fill: true,
+            tension: 0.4, // Smooth curves
+            pointRadius: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            x: { display: false }, // Cleaner look
+            y: {
+              grid: { color: 'rgba(0,0,0,0.05)' }
+            }
+          },
+          interaction: {
+            intersect: false,
+            mode: 'index'
+          }
+        }
+      });
+    }
+
   </script>
 </body>
+
 </html>
